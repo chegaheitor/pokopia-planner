@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pokopia Planner</title>
+<meta name="theme-color" content="#1f6b2d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pokopia">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: caderno de campo alegre de quem está reconstruindo uma cidade, prático e direto.
+   IDEA: um diário de restauração com selos (stamp card) — cada Pokémon, habitat e missão vira um carimbo.
+   PICTURE: o próprio tracker: um painel de progresso com anéis-carimbo e a grade de sprites logo abaixo.
+   COLOUR and TYPE: verde-grama dominante, céu como apoio, amarelo-sol de destaque; Baloo 2 nos títulos, Nunito no texto.
+   LAYOUT: faixa verde de topo com progresso, abas, depois a ferramenta em grade; empilha no celular. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f8ee,#10180f);--card:light-dark(#ffffff,#1a2618);--ink:light-dark(#18301a,#e6f2e1);--mut:light-dark(#5c715c,#9fb59b);
+--line:light-dark(#d8e6d2,#2b3d28);--g:light-dark(#2f8a3e,#58c46a);--g2:light-dark(#1f6b2d,#2d6a37);--sky:light-dark(#d9effc,#16303f);--skyi:light-dark(#145a83,#9fd6f5);
+--sun:#ffc928;--sunk:#3a2a00;--red:light-dark(#c2410c,#fb8c5a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.top{background:var(--g2);color:#f2fbef;padding:clamp(18px,3vw,34px) max(5vw,16px) 0;position:relative;overflow:hidden}
+.top:before{content:"";position:absolute;inset:auto -10% -60px -10%;height:120px;background:radial-gradient(60% 100% at 50% 100%,rgba(255,255,255,.12),transparent)}
+.hd{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;max-width:1240px;margin:0 auto}
+.hd h1{font-size:clamp(32px,5vw,48px)}
+.hd p{margin:4px 0 0;opacity:.85;font-size:15px}
+.save{font-size:13px;background:rgba(0,0,0,.22);border-radius:99px;padding:6px 12px;white-space:nowrap}
+.rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;max-width:1240px;margin:20px auto 0}
+.ring{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.1);border-radius:16px;padding:10px 12px;border:0;color:inherit;text-align:left}
+.ring svg{width:54px;height:54px;flex:none}
+.ring b{display:block;font:800 20px/1 "Baloo 2",sans-serif}.ring small{font-size:13px;opacity:.85}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:18px auto 0;scrollbar-width:none}
+nav a{flex:none;color:#e5f5e1;text-decoration:none;padding:10px 16px;border-radius:14px 14px 0 0;font-weight:800;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
+.bar input,.bar select{min-height:44px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:16px}
+.bar input[type=search]{flex:1 1 220px}
+.count{color:var(--mut);font-size:14px;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.c{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px;position:relative;display:flex;flex-direction:column;gap:4px}
+.c.s1{border-color:var(--skyi)}.c.s2{border-color:var(--g);background:light-dark(#eaf7e6,#1b3119)}
+.c .nm{font-weight:800;line-height:1.2;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.c .num{font-size:13px;color:var(--mut)}
+.sp{display:block;background-repeat:no-repeat;margin:0 auto;image-rendering:auto}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:13px;background:var(--sky);color:var(--skyi);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.chip.y{background:var(--sun);color:var(--sunk)}.chip.g{background:var(--g);color:#fff}
+.st{min-height:36px;border-radius:10px;border:2px solid var(--line);background:transparent;font-size:13px;font-weight:800;padding:4px 8px}
+.s1 .st{border-color:var(--skyi);color:var(--skyi)}.s2 .st{background:var(--g);border-color:var(--g);color:#fff}
+.btn{min-height:44px;border-radius:12px;border:0;background:var(--g);color:#fff;font-weight:800;padding:8px 16px}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px}
+.row.done{border-color:var(--g);opacity:.8}.row.done .t{text-decoration:line-through}
+.row .t{font-weight:800}.row p{margin:2px 0 0;color:var(--mut);font-size:15px}
+.ck{width:28px;height:28px;flex:none;accent-color:var(--g);margin-top:2px}
+.hbc{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px}
+.mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.mini button{display:flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:2px 8px 2px 2px;font-size:13px}
+.mini button.s2{border-color:var(--g)}
+h2.sec{font-size:28px;margin:26px 0 12px}
+.ov{position:fixed;inset:0;background:rgba(5,20,5,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:9;overflow:auto}
+.ov.on{display:flex}
+.dlg{background:var(--card);border-radius:20px;max-width:720px;width:100%;padding:20px 56px 20px 20px;position:relative}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:22px}
+.kv{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 12px;margin:12px 0}.kv dt{color:var(--mut)}.kv dd{margin:0}
+.hab{border:2px solid var(--line);border-radius:14px;padding:10px;margin-top:8px}
+.prog{height:12px;background:var(--line);border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:var(--g)}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+.box h3{font-size:22px;margin-bottom:10px}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) 4.5em;gap:8px;align-items:center;margin:8px 0;font-size:15px}.lr span:last-child{text-align:right;white-space:nowrap}
+textarea{width:100%;min-height:140px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:10px;font-size:16px}
+.empty{color:var(--mut);padding:24px;text-align:center;border:2px dashed var(--line);border-radius:16px}
+.more{display:block;margin:16px auto}
+.qty{width:4.5em;min-height:36px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:2px 6px}
+.load{padding:60px 20px;text-align:center;color:var(--mut)}
+.src{font-size:13px;color:var(--mut);margin-top:30px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.hbc{grid-template-columns:72px minmax(0,1fr)}.kv{grid-template-columns:minmax(0,1fr)}.kv dt{margin-top:6px}.count{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:no-preference){.c,.row{transition:border-color .2s,background .2s}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="hd"><div><h1>Pokopia Planner</h1><p>Seu diário de restauração: Pokédex, habitats, itens e missões de Pokémon Pokopia.</p></div><span class="save" id="save">Carregando…</span></div>
+ <div class="rings" id="rings"></div>
+ <nav id="nav"><a href="#inicio">Início</a><a href="#pokedex">Pokédex</a><a href="#habitats">Habitats</a><a href="#itens">Itens</a><a href="#missoes">Missões</a><a href="#planner">Planner</a></nav>
+</header>
+<main id="app"><div class="load" id="load">Baixando dados do jogo… <span id="lp">0 KB</span></div></main>
+<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" id="dlg"></div></div>
+<script>
+{
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TR={Morning:'Manhã',Day:'Dia',Evening:'Tarde',Night:'Noite',Sun:'Sol',Cloud:'Nublado',Rain:'Chuva',Common:'Comum',Rare:'Raro','Very Rare':'Muito raro',main:'Principal',event:'Evento',basin:'Bubbly Basin',Yes:'Sim',No:'Não',
+'Materials':'Materiais','Food':'Comida','Furniture':'Móveis','Misc.':'Diversos','Outdoor':'Exterior','Utilities':'Utilidades','Nature':'Natureza','Buildings':'Construções','Blocks':'Blocos','Kits':'Kits','Key Items':'Itens-chave','Other':'Outros','Lost Relics (L)':'Relíquias (G)','Lost Relics (S)':'Relíquias (P)','Fossils':'Fósseis'};
+const tr=s=>TR[s]||s;
+const SPECIAL={ditto:'É você! Ditto é o protagonista.',kyogre:'História: missão "Yawn Up A Storm" em Withered Wastelands.',suicune:'Dream Island com a Eevee Doll.',raikou:'Dream Island com a Pikachu Doll.',entei:'Dream Island com a Arcanine Doll.',mewtwo:'Dream Island com a Dragonite Doll.',phione:'Dream Island com a Starmie Doll.',
+articuno:'Palette Town: construir o kit Freezing Chambers (50 Stone, 50 Ice, 10 Crystal Fragments, 10 PokéMetal).',zapdos:'Palette Town: kit Abandoned Power Plant (50 Copper Ingot, 50 Iron Ingot, 50 Sea Glass Fragments, 50 Brick, 10 PokéMetal).',moltres:'Palette Town: kit Altar of the Flame (50 Copper Ingot, 50 Gold Ingot, 50 Lava Block, 10 PokéMetal).',
+lugia:'Fazer amizade com Articuno, Zapdos e Moltres → receita do Tidal Bell (5 Rare PokéMetal + 5 Silver Feather). Toque quando Lugia passar voando.','ho-oh':'Fazer amizade com Raikou, Entei e Suicune → receita do Clear Bell (5 Rare PokéMetal + 5 Rainbow Feather). Toque quando Ho-Oh passar voando.',
+volcanion:'Após terminar Rocky Ridges, faça uma segunda festa (humor 100) e use canhão + fogos.',mew:'Ache as 27 Mysterious Slates (chão brilhante) e monte a imagem de Mew nas ruínas perto do Pokémon Center em Withered Wastelands.',manaphy:'História em Bleak Beach (missão "Seaweed, Please").'};
+let D,S,PK={},HB={},IT={},HBPK={},db=null,docRef=null,dirty=false,writing=false,tmr=null;
+const blank=()=>({pk:{},hb:{},hbP:{},it:{},itP:{},rq:{},tic:{},todo:[],notes:'',pn:{},t:0});
+try{S=Object.assign(blank(),JSON.parse(localStorage.getItem('pokopia')||'{}'))}catch(e){S=blank()}
+const ui={q:'',cat:'',sp:'',loc:'',st:'',hq:'',hst:'',iq:'',ic:'',ist:'',ilim:60,rl:''};
+
+function setSave(t){$('#save').textContent=t}
+function save(){S.t=Date.now();try{localStorage.setItem('pokopia',JSON.stringify(S))}catch(e){}
+ if(docRef){dirty=true;setSave('Salvando…');clearTimeout(tmr);tmr=setTimeout(flush,1200)}else setSave('Salvo neste navegador');rings()}
+async function flush(){if(writing||!dirty)return;writing=true;dirty=false;
+ try{await docRef.set({state:JSON.stringify(S),t:S.t});setSave('Salvo na nuvem ✓')}catch(e){setSave(e&&e.code==='quota_exceeded'?'Nuvem cheia — salvo só aqui':'Salvo só neste navegador')}
+ writing=false;if(dirty)flush()}
+
+function sprite(kind,s,w){if(s==null||s<0)return `<span class="sp" style="width:${w}px;height:${w}px"></span>`;
+ const A={pk:[72,72,20,'pk.webp'],it:[44,44,50,'it.webp'],hb:[96,67,16,'hb.webp']}[kind];const k=w/A[0],h=Math.round(A[1]*k);
+ return `<span class="sp" style="width:${w}px;height:${h}px;background-image:url(${A[3]});background-size:${A[2]*A[0]*k}px auto;background-position:-${(s%A[2])*A[0]*k}px -${Math.floor(s/A[2])*A[1]*k}px"></span>`}
+const pct=(a,b)=>b?Math.round(a*100/b):0;
+function ring(label,a,b,href){const p=pct(a,b),r=22,C=2*Math.PI*r;
+ return `<a class="ring" href="${href}" style="text-decoration:none"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="7"/><circle cx="27" cy="27" r="${r}" fill="none" stroke="#ffc928" stroke-width="7" stroke-linecap="${p?"round":"butt"}" stroke-dasharray="${C*p/100} ${C}" transform="rotate(-90 27 27)"/><text x="27" y="31" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${p}%</text></svg><span><b>${a}/${b}</b><small>${label}</small></span></a>`}
+const cnt=o=>Object.values(o).filter(Boolean).length;
+const reqKey=r=>r.kind[0]+':'+r.name+'@'+r.loc;
+function rings(){if(!D)return;const reg=Object.values(S.pk).filter(v=>v===2).length;
+ $('#rings').innerHTML=ring('Pokémon na cidade',reg,D.pokemon.length,'#pokedex')+ring('Habitats feitos',cnt(S.hb),D.habitats.length,'#habitats')+ring('Missões',D.requests.filter(r=>S.rq[reqKey(r)]).length+cnt(S.tic),D.requests.length+D.tic.length,'#missoes')+ring('Itens obtidos',cnt(S.it),D.items.length,'#itens')}
+
+const stLabel=['Não visto','Visto','Na cidade'];
+function pkCard(p){const s=S.pk[p.slug]||0;return `<div class="c s${s}"><button class="nm" data-open="${esc(p.slug)}" aria-label="Detalhes de ${esc(p.name)}">${sprite('pk',p.s,88)}</button><span class="num">#${esc(p.num)} · ${tr(p.cat)}</span><button class="nm" data-open="${esc(p.slug)}">${esc(p.name)}</button><div class="chips">${p.spec.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div><button class="st" data-cyc="${esc(p.slug)}">${stLabel[s]}</button></div>`}
+function opts(list,val,all){return `<option value="">${all}</option>`+list.map(x=>`<option value="${esc(x)}"${x===val?' selected':''}>${esc(tr(x))}</option>`).join('')}
+
+function vPokedex(){const specs=[...new Set(D.pokemon.flatMap(p=>p.spec))].sort(),locs=[...new Set(D.pokemon.flatMap(p=>p.hab.flatMap(h=>h.loc)))].filter(x=>x.length<30).sort();
+ const q=ui.q.toLowerCase(),L=D.pokemon.filter(p=>(!q||p.name.toLowerCase().includes(q)||p.num.includes(q))&&(!ui.cat||p.cat===ui.cat)&&(!ui.sp||p.spec.includes(ui.sp))&&(!ui.loc||p.hab.some(h=>h.loc.includes(ui.loc)))&&(ui.st===''||String(S.pk[p.slug]||0)===ui.st));
+ return `<div class="bar"><input type="search" id="q" placeholder="Buscar nome ou número" value="${esc(ui.q)}"><select id="cat">${opts(['main','event','basin'],ui.cat,'Todas as Pokédex')}</select><select id="sp">${opts(specs,ui.sp,'Toda especialidade')}</select><select id="loc">${opts(locs,ui.loc,'Todo lugar')}</select><select id="st"><option value="">Todo status</option>${stLabel.map((l,i)=>`<option value="${i}"${ui.st===String(i)?' selected':''}>${l}</option>`).join('')}</select><span class="count">${L.length} Pokémon · toque no status para alternar</span></div>`+(L.length?`<div class="grid">${L.map(pkCard).join('')}</div>`:'<div class="empty">Nenhum Pokémon com esses filtros.</div>')}
+
+function pkDetail(slug){const p=PK[slug],s=S.pk[slug]||0;
+ const habs=p.hab.map(h=>{const H=HB[h.h];return `<div class="hab hbc">${H?sprite('hb',H.s,96):''}<div><b>${esc(H?H.name:h.h)}</b> <span class="chip ${h.rar==='Common'?'':'y'}">${esc(tr(h.rar))}</span><div style="font-size:14px;color:var(--mut)">${H&&H.req.length?'Precisa: '+H.req.map(r=>esc(r[1]+'× '+r[0])).join(', '):''}</div><div style="font-size:14px">${esc(h.loc.join(' · '))}</div><div class="chips" style="margin-top:4px">${h.time.map(t=>`<span class="chip">${esc(tr(t))}</span>`).join('')}${h.wx.map(t=>`<span class="chip y">${esc(tr(t))}</span>`).join('')}</div></div></div>`}).join('');
+ return `<button class="x" data-close aria-label="Fechar">×</button><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">${sprite('pk',p.s,110)}<div><span class="num">#${esc(p.num)} · Pokédex ${tr(p.cat)}</span><h2 style="font-size:36px">${esc(p.name)}</h2><div class="chips">${p.types.map(t=>`<span class="chip g">${esc(t)}</span>`).join('')}</div></div></div>
+ <div class="bar" style="margin-top:12px">${stLabel.map((l,i)=>`<button class="btn ${i===s?'':'alt'}" data-set="${esc(slug)}" data-v="${i}">${l}</button>`).join('')}</div>
+ <dl class="kv"><dt>Classificação</dt><dd>${esc(p.cls)||'—'}</dd><dt>Especialidade</dt><dd>${esc(p.spec.join(', '))||'—'}</dd><dt>Habitat ideal</dt><dd>${esc(p.ideal)||'—'}</dd><dt>Favoritos</dt><dd>${esc(p.favs.join(', '))||'—'}</dd><dt>Vai debaixo d'água</dt><dd>${esc(tr(p.water))||'—'}</dd></dl>
+ ${SPECIAL[slug]?`<div class="hab"><b>Como conseguir:</b> ${esc(SPECIAL[slug])}</div>`:''}
+ <h3 style="margin-top:16px">Habitats (${p.hab.length})</h3>${habs||'<p style="color:var(--mut)">Não aparece em habitats.</p>'}
+ <h3 style="margin-top:16px">Minhas anotações</h3><textarea data-pn="${esc(slug)}" placeholder="Ex.: onde montei o habitat, o que falta…">${esc(S.pn[slug]||'')}</textarea>`}
+
+function vHabitats(){const q=ui.hq.toLowerCase(),L=D.habitats.filter(h=>(!q||h.name.toLowerCase().includes(q)||(HBPK[h.slug]||[]).some(p=>p.name.toLowerCase().includes(q)))&&(ui.hst===''||(ui.hst==='1'?S.hb[h.slug]:ui.hst==='p'?S.hbP[h.slug]:!S.hb[h.slug])));
+ return `<div class="bar"><input type="search" id="hq" placeholder="Buscar habitat ou Pokémon" value="${esc(ui.hq)}"><select id="hst"><option value="">Todos</option><option value="1"${ui.hst==='1'?' selected':''}>Construídos</option><option value="0"${ui.hst==='0'?' selected':''}>Não construídos</option><option value="p"${ui.hst==='p'?' selected':''}>Planejados</option></select><span class="count">${L.length} habitats</span></div><div class="list">`+
+ (L.map(h=>`<div class="row hbc${S.hb[h.slug]?' done':''}" style="display:grid">${sprite('hb',h.s,96)}<div><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" class="ck" data-hb="${esc(h.slug)}"${S.hb[h.slug]?' checked':''}><span class="t">#${esc(h.num)} ${esc(h.name)}</span></label><p>${esc(h.desc)}</p><p><b>Precisa:</b> ${h.req.map(r=>esc(r[1]+'× '+r[0])).join(', ')||'—'}</p><label style="font-size:14px;display:inline-flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" data-hbp="${esc(h.slug)}"${S.hbP[h.slug]?' checked':''}> Planejar (vai pra lista de materiais)</label><div class="mini">${(HBPK[h.slug]||[]).map(p=>`<button class="s${S.pk[p.slug]||0}" data-open="${esc(p.slug)}">${sprite('pk',p.s,28)}${esc(p.name)}</button>`).join('')}</div></div></div>`).join('')||'<div class="empty">Nada encontrado.</div>')+'</div>'}
+
+function vItens(){const cats=[...new Set(D.items.map(i=>i.cat))];const q=ui.iq.toLowerCase();
+ const L=D.items.filter(i=>(!q||i.name.toLowerCase().includes(q)||(i.craft||[]).some(c=>c[0].toLowerCase().includes(q)))&&(!ui.ic||i.cat===ui.ic)&&(ui.ist===''||(ui.ist==='r'?i.craft:ui.ist==='1'?S.it[i.slug]:ui.ist==='p'?S.itP[i.slug]:!S.it[i.slug])));
+ return `<div class="bar"><input type="search" id="iq" placeholder="Buscar item ou material" value="${esc(ui.iq)}"><select id="ic">${opts(cats,ui.ic,'Toda categoria')}</select><select id="ist"><option value="">Todos</option><option value="1"${ui.ist==='1'?' selected':''}>Já tenho</option><option value="0"${ui.ist==='0'?' selected':''}>Ainda não tenho</option><option value="r"${ui.ist==='r'?' selected':''}>Com receita</option><option value="p"${ui.ist==='p'?' selected':''}>Planejados</option></select><span class="count">${L.length} itens</span></div><div class="list">`+
+ L.slice(0,ui.ilim).map(i=>`<div class="row${S.it[i.slug]?' done':''}"><input type="checkbox" class="ck" aria-label="Tenho ${esc(i.name)}" data-it="${esc(i.slug)}"${S.it[i.slug]?' checked':''}>${sprite('it',i.s,44)}<div style="flex:1"><span class="t">${esc(i.name)}</span> <span class="chip">${esc(tr(i.cat))}</span>${i.tag?` <span class="chip y">${esc(i.tag)}</span>`:''}<p>${esc(i.desc)}</p>${i.craft?`<p><b>Receita:</b> ${i.craft.map(c=>esc(c[1]+'× '+c[0])).join(', ')}${i.how&&i.how.length?' · <b>Desbloqueio:</b> '+esc(i.how.join(', ')):''}</p>`:''}${i.loc.length?`<p><b>Onde:</b> ${esc(i.loc.join(' · '))}</p>`:''}${i.craft?`<label style="font-size:14px;display:inline-flex;gap:6px;align-items:center;margin-top:4px">Planejar fabricar <input class="qty" type="number" min="0" data-itp="${esc(i.slug)}" value="${S.itP[i.slug]||0}"></label>`:''}</div></div>`).join('')+
+ (L.length?'':'<div class="empty">Nada encontrado.</div>')+'</div>'+(L.length>ui.ilim?`<button class="btn alt more" id="more">Mostrar mais (${L.length-ui.ilim} restantes)</button>`:'')}
+
+function vMissoes(){const locs=[...new Set(D.requests.map(r=>r.loc))];
+ const grp=k=>D.requests.filter(r=>r.kind===k&&(!ui.rl||r.loc===ui.rl));
+ const rr=r=>{const k=reqKey(r);return `<label class="row${S.rq[k]?' done':''}"><input type="checkbox" class="ck" data-rq="${esc(k)}"${S.rq[k]?' checked':''}><div><span class="t">${esc(r.name)}</span> <span class="chip">${esc(r.loc)}</span><p>${esc(r.desc)}</p></div></label>`};
+ const imp=grp('Importante'),gen=grp('Geral');
+ return `<div class="bar"><select id="rl">${opts(locs,ui.rl,'Todas as áreas')}</select></div><h2 class="sec">Importantes (história) — ${imp.filter(r=>S.rq[reqKey(r)]).length}/${imp.length}</h2><div class="list">${imp.map(rr).join('')}</div>
+ <h2 class="sec">Desafio de Iniciação da Equipe — ${cnt(S.tic)}/${D.tic.length}</h2><div class="list">${D.tic.map(t=>`<label class="row${S.tic[t.n]?' done':''}"><input type="checkbox" class="ck" data-tic="${esc(t.n)}"${S.tic[t.n]?' checked':''}><div><span class="t">Desafio ${esc(t.n)}</span>${t.reward&&t.reward!==t.req.join(' ')?` <span class="chip y">${esc(t.reward)}</span>`:''}<p>${esc(t.req.join(' · '))}</p>${t.notes?`<p>${esc(t.notes)}</p>`:''}</div></label>`).join('')}</div>
+ <h2 class="sec">Pedidos gerais — ${gen.filter(r=>S.rq[reqKey(r)]).length}/${gen.length}</h2><div class="list">${gen.map(rr).join('')}</div>`}
+
+function materials(){const m={};const add=(n,q)=>{m[n]=(m[n]||0)+q};
+ for(const s in S.hbP)if(S.hbP[s]&&!S.hb[s]&&HB[s])HB[s].req.forEach(r=>add(r[0],+r[1]||1));
+ for(const s in S.itP){const q=+S.itP[s];if(q>0&&IT[s]&&IT[s].craft)IT[s].craft.forEach(r=>add(r[0],(+r[1]||1)*q))}
+ return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function vPlanner(){const M=materials(),byName={};D.items.forEach(i=>byName[i.name.toLowerCase()]=i);
+ const plan=[...Object.keys(S.hbP).filter(s=>S.hbP[s]&&HB[s]).map(s=>'Habitat: '+HB[s].name),...Object.keys(S.itP).filter(s=>+S.itP[s]>0&&IT[s]).map(s=>S.itP[s]+'× '+IT[s].name)];
+ return `<div class="dash"><div class="box"><h3>Minhas tarefas</h3><form id="tf" class="bar"><input id="ti" placeholder="Nova tarefa (ex.: juntar 20 Lumber)" style="flex:1" aria-label="Nova tarefa"><button class="btn">Adicionar</button></form><div class="list">${S.todo.map((t,i)=>`<div class="row${t.d?' done':''}"><input type="checkbox" class="ck" data-td="${i}"${t.d?' checked':''} aria-label="Concluir"><span class="t" style="flex:1">${esc(t.t)}</span><button class="st" data-tdel="${i}" aria-label="Apagar">Apagar</button></div>`).join('')||'<div class="empty">Sem tarefas ainda.</div>'}</div></div>
+ <div class="box"><h3>Lista de materiais</h3><p style="color:var(--mut);margin-top:0;font-size:15px">Soma do que falta para os habitats e itens marcados como “planejar”.</p>${plan.length?`<div class="chips" style="margin-bottom:10px">${plan.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`:''}${M.map(([n,q])=>{const it=byName[n.toLowerCase()];return `<div class="lr" style="grid-template-columns:44px minmax(0,1fr) 4.5em">${it?sprite('it',it.s,36):'<span></span>'}<span>${esc(n)}</span><span><b>${q}</b></span></div>`}).join('')||'<div class="empty">Marque “Planejar” em habitats ou itens para montar sua lista.</div>'}</div>
+ <div class="box"><h3>Anotações gerais</h3><textarea id="notes" placeholder="Ideias de decoração, layout da cidade…">${esc(S.notes)}</textarea></div>
+ <div class="box"><h3>Backup</h3><p style="font-size:15px;color:var(--mut);margin-top:0">Seu progresso é salvo automaticamente. Aqui você pode baixar uma cópia ou restaurar de um arquivo.</p><div class="bar"><button class="btn" id="exp">Baixar backup</button><label class="btn alt" style="display:inline-flex;align-items:center">Restaurar arquivo<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn alt" id="cpy">Copiar como texto</button></div><textarea id="bk" hidden readonly></textarea></div></div>`}
+
+function vInicio(){const locs={};D.pokemon.forEach(p=>p.hab.forEach(h=>h.loc.forEach(l=>{if(l.length>28)return;(locs[l]=locs[l]||new Set).add(p.slug)})));
+ const bar=(n,a,b)=>`<div class="lr" style="grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em"><span>${esc(n)}</span><div class="prog"><i style="width:${pct(a,b)}%"></i></div><span>${a}/${b}</span></div>`;
+ const reg=s=>S.pk[s]===2;const miss=D.pokemon.filter(p=>!S.pk[p.slug]&&p.hab.length).slice(0,12);
+ const sp={};D.pokemon.forEach(p=>p.spec.forEach(x=>{sp[x]=sp[x]||[0,0];sp[x][1]++;if(reg(p.slug))sp[x][0]++}));
+ return `<div class="dash"><div class="box"><h3>Pokémon por área</h3>${Object.entries(locs).sort((a,b)=>b[1].size-a[1].size).map(([l,s])=>bar(l,[...s].filter(reg).length,s.size)).join('')}<p style="font-size:13px;color:var(--mut)">Conta Pokémon “na cidade” entre os que aparecem em cada área.</p></div>
+ <div class="box"><h3>Por Pokédex</h3>${['main','event','basin'].map(c=>{const L=D.pokemon.filter(p=>p.cat===c);return bar(tr(c),L.filter(p=>reg(p.slug)).length,L.length)}).join('')}<h3 style="margin-top:18px">Especialidades</h3>${Object.entries(sp).sort((a,b)=>b[1][1]-a[1][1]).slice(0,12).map(([k,v])=>bar(k,v[0],v[1])).join('')}</div>
+ <div class="box"><h3>Próximos para encontrar</h3><div class="mini">${miss.map(p=>`<button data-open="${esc(p.slug)}">${sprite('pk',p.s,28)}${esc(p.name)}</button>`).join('')||'Você já viu todos! 🎉'}</div><h3 style="margin-top:18px">Tarefas abertas</h3>${S.todo.filter(t=>!t.d).slice(0,6).map(t=>`<p style="margin:4px 0">• ${esc(t.t)}</p>`).join('')||'<p style="color:var(--mut)">Nenhuma. Crie no <a href="#planner">Planner</a>.</p>'}</div></div>`}
+
+const V={inicio:vInicio,pokedex:vPokedex,habitats:vHabitats,itens:vItens,missoes:vMissoes,planner:vPlanner};
+function route(){return V[location.hash.slice(1)]?location.hash.slice(1):'inicio'}
+function render(keepFocus){if(!D)return;const r=route();const f=document.activeElement,fid=f&&f.id,pos=f&&f.selectionStart;
+ app.innerHTML=V[r]();document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r));
+ if(keepFocus&&fid){const e=document.getElementById(fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}rings()}
+function openPk(slug){if(!PK[slug])return;$('#dlg').innerHTML=pkDetail(slug);$('#ov').classList.add('on');$('#dlg .x').focus()}
+function closeDlg(){$('#ov').classList.remove('on');render()}
+window.addEventListener('hashchange',()=>{ui.ilim=60;render();scrollTo(0,0)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$("#ov").classList.contains("on"))closeDlg()});
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest("[data-close]"))closeDlg()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-open],[data-cyc],[data-set],[data-tdel],#more,#exp,#cpy');if(!t)return;const d=t.dataset;
+ if(d.open)openPk(d.open);
+ else if(d.cyc){S.pk[d.cyc]=((S.pk[d.cyc]||0)+1)%3;save();render()}
+ else if(d.set){S.pk[d.set]=+d.v;save();$('#dlg').innerHTML=pkDetail(d.set)}
+ else if(d.tdel){S.todo.splice(+d.tdel,1);save();render()}
+ else if(t.id==='more'){ui.ilim+=120;render()}
+ else if(t.id==='exp')exportBk();else if(t.id==='cpy'){const b=$('#bk');b.hidden=false;b.value=JSON.stringify(S);b.select();navigator.clipboard&&navigator.clipboard.writeText(b.value).then(()=>setSave('Backup copiado'),()=>{})}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(d.hb){S.hb[d.hb]=t.checked;save();render()}else if(d.hbp){S.hbP[d.hbp]=t.checked;save()}
+ else if(d.it){S.it[d.it]=t.checked;save();t.closest('.row').classList.toggle('done',t.checked)}
+ else if(d.itp){S.itP[d.itp]=Math.max(0,+t.value||0);save()}
+ else if(d.rq){S.rq[d.rq]=t.checked;save();render()}else if(d.tic){S.tic[d.tic]=t.checked;save();render()}
+ else if(d.td){S.todo[+d.td].d=t.checked;save();render()}
+ else if(t.id==='imp'&&t.files[0])t.files[0].text().then(x=>{try{S=Object.assign(blank(),JSON.parse(x));save();render();setSave('Backup restaurado ✓')}catch(er){setSave('Arquivo inválido')}});
+ else if(['cat','sp','loc','st','hst','ic','ist','rl'].includes(t.id)){ui[t.id]=t.value;ui.ilim=60;render()}});
+let it2;document.addEventListener('input',e=>{const t=e.target;
+ if(['q','hq','iq'].includes(t.id)){ui[t.id]=t.value;ui.ilim=60;clearTimeout(it2);it2=setTimeout(()=>render(true),180)}
+ else if(t.id==='notes'){S.notes=t.value;save()}else if(t.dataset.pn){S.pn[t.dataset.pn]=t.value;save()}});
+document.addEventListener('submit',e=>{if(e.target.id!=='tf')return;e.preventDefault();const v=$('#ti').value.trim();if(!v)return;S.todo.push({t:v,d:false});save();render();$('#ti').focus()});
+async function exportBk(){const data=JSON.stringify(S,null,1);let ok=false;
+ if(window.claude){try{const dl=await claude.use('downloads');if(dl){await dl.save({filename:'pokopia-backup.json',data});ok=true;setSave('Backup baixado ✓')}}catch(er){}}
+ else{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='pokopia-backup-'+new Date().toLocaleDateString('sv')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);ok=true;setSave('Backup baixado ✓')}catch(er){}}
+ if(!ok){const b=$('#bk');b.hidden=false;b.value=data;b.select();setSave('Copie o texto do backup abaixo')}}
+
+async function load(){const r=await fetch('data.json');const rd=r.body.getReader();let ch=[],n=0;
+ for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;$('#lp').textContent=Math.round(n/1024)+' KB'}
+ const buf=new Uint8Array(n);let o=0;ch.forEach(c=>{buf.set(c,o);o+=c.length});D=JSON.parse(new TextDecoder().decode(buf));
+ D.pokemon.forEach(p=>{PK[p.slug]=p;p.hab.forEach(h=>(HBPK[h.h]=HBPK[h.h]||[]).push(p))});D.habitats.forEach(h=>HB[h.slug]=h);D.items.forEach(i=>IT[i.slug]=i);
+ render();setSave(S.t?'Salvo neste aparelho':'Pronto');cloud()}
+if('serviceWorker' in navigator&&!window.claude&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function cloud(){try{if(!window.claude)return;const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u)return;const id=await u.id();if(!id)return;
+ db=d;docRef=db.doc('data/users/'+id+'/progress');let first=true;const to=setTimeout(()=>setSave('Nuvem fora do ar — salvo só aqui'),10000);
+ docRef.onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(to);if(snap.metadata.hasPendingWrites)return;const v=snap.exists?snap.data():null;
+  if(v&&v.t>S.t){try{S=Object.assign(blank(),JSON.parse(v.state));localStorage.setItem('pokopia',v.state)}catch(e){}if(!$('#ov').classList.contains('on'))render();setSave('Sincronizado ✓')}
+  else if(first&&(!v||v.t<S.t)&&S.t){dirty=true;flush()}else if(!snap.metadata.fromCache)setSave('Salvo na nuvem ✓');if(!snap.metadata.fromCache)first=false},
+  ()=>{clearTimeout(to);setSave('Salvo só neste navegador')})}catch(e){}}
+load().catch(()=>{app.innerHTML='<div class="empty">Não consegui carregar os dados do jogo. Recarregue a página.</div>'});
+}
+</script>
+<footer class="src" style="max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 30px">Dados e imagens coletados em dezembro/2026 de Serebii.net (Pokédex, habitats, itens, receitas, Desafio de Iniciação) e Game8 (missões). Pokémon © Nintendo / Creatures / GAME FREAK. Projeto de fã, sem fins comerciais.</footer>
+</body>
+</html>
